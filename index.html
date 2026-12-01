@@ -155,9 +155,12 @@
         .scroll-down { pointer-events: auto; transform: translateY(-100%); width: 46px; height: 46px; border-radius: 50%; border: none; background: #8b7355; color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,0.35); animation: rebote 1.6s ease-in-out infinite; }
         @keyframes rebote { 0%, 100% { margin-top: 0; } 50% { margin-top: -6px; } }
         .btn-minorista { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; text-align: center; text-decoration: none; margin: 10px auto 0; padding: 10px 14px; border-radius: 6px; background: #8b7355; color: #fff; font-family: 'Montserrat', sans-serif; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
-        .familia-container { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px auto 0; }
-        .familia-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #8b7355; }
-        .familia-select { -webkit-appearance: none; appearance: none; font-family: 'Montserrat', sans-serif; font-size: 16px; color: #3b3126; background: #fff; border: 1.5px solid #8b7355; border-radius: 20px; padding: 8px 34px 8px 14px; max-width: 100%; box-sizing: border-box; background-image: linear-gradient(45deg, transparent 50%, #8b7355 50%), linear-gradient(135deg, #8b7355 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 12px) 55%; background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; }
+        .familia-container { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 14px auto 0; }
+        .familia-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #8b7355; text-align: center; }
+        .familia-label small { text-transform: none; letter-spacing: 0; font-weight: 400; color: #6b6b6b; }
+        .familia-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        .fam-chip { font-family: 'Montserrat', sans-serif; font-size: 0.72rem; font-weight: 600; color: #8b7355; background: transparent; border: 1.5px solid #8b7355; border-radius: 20px; padding: 7px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .fam-chip.active { background: #8b7355; color: #fff; }
         .familia-tag { display: block; margin-top: 2px; font-size: 0.7rem; font-style: italic; color: #6b6b6b; }
     </style>
 </head>
@@ -195,16 +198,16 @@
     </div>
 
     <div class="familia-container">
-        <label for="familiaSelect" class="familia-label">Familia olfativa</label>
-        <select id="familiaSelect" class="familia-select" onchange="setFamilia(this.value)">
-            <option value="">Todas las familias</option>
-            <option value="Cítrica / Fresca">🍋 Cítrica / Fresca</option>
-            <option value="Floral">🌸 Floral</option>
-            <option value="Frutal">🍓 Frutal</option>
-            <option value="Dulce">🍰 Dulce</option>
-            <option value="Oriental / Especiada">🔥 Oriental / Especiada</option>
-            <option value="Amaderada">🌳 Amaderada</option>
-        </select>
+        <span class="familia-label">Familia olfativa <small>(podés elegir varias)</small></span>
+        <div class="familia-chips" id="familiaChips">
+            <button type="button" class="fam-chip active" data-fam="" aria-pressed="true" onclick="toggleFamilia(this)">Todas</button>
+            <button type="button" class="fam-chip" data-fam="Cítrica / Fresca" aria-pressed="false" onclick="toggleFamilia(this)">🍋 Cítrica / Fresca</button>
+            <button type="button" class="fam-chip" data-fam="Floral" aria-pressed="false" onclick="toggleFamilia(this)">🌸 Floral</button>
+            <button type="button" class="fam-chip" data-fam="Frutal" aria-pressed="false" onclick="toggleFamilia(this)">🍓 Frutal</button>
+            <button type="button" class="fam-chip" data-fam="Dulce" aria-pressed="false" onclick="toggleFamilia(this)">🍰 Dulce</button>
+            <button type="button" class="fam-chip" data-fam="Oriental / Especiada" aria-pressed="false" onclick="toggleFamilia(this)">🔥 Oriental / Especiada</button>
+            <button type="button" class="fam-chip" data-fam="Amaderada" aria-pressed="false" onclick="toggleFamilia(this)">🌳 Amaderada</button>
+        </div>
     </div>
 
     <div class="search-container">
@@ -978,7 +981,7 @@
 
     const tableBody = document.getElementById('tableBody');
     let currentCategory = 'Todas';
-    let currentFamilia = '';
+    let currentFamilias = []; // vacío = todas
 
     // Familia olfativa (clasificación orientativa por nombre de fragancia)
     const FAMILIA_NOMBRES = { C: 'Cítrica / Fresca', F: 'Floral', FR: 'Frutal', D: 'Dulce', O: 'Oriental / Especiada', A: 'Amaderada' };
@@ -996,7 +999,22 @@
         if (cat.indexOf('femen') !== -1) return FAMILIA_NOMBRES.F;
         return (cat.indexOf('unisex') !== -1 || cat.indexOf('mascul') !== -1) ? FAMILIA_NOMBRES.A : FAMILIA_NOMBRES.F;
     }
-    function setFamilia(v) { currentFamilia = v; filterTable(); }
+    function toggleFamilia(btn) {
+        const fam = btn.getAttribute('data-fam');
+        if (!fam) {
+            currentFamilias = [];
+        } else {
+            const i = currentFamilias.indexOf(fam);
+            if (i === -1) currentFamilias.push(fam); else currentFamilias.splice(i, 1);
+        }
+        document.querySelectorAll('.fam-chip').forEach(function (b) {
+            const f = b.getAttribute('data-fam');
+            const on = f ? currentFamilias.indexOf(f) !== -1 : currentFamilias.length === 0;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        filterTable();
+    }
     let cart = []; 
     let finalTotalToPay = 0;
     
@@ -1404,7 +1422,7 @@
                     matchCategoria = item.categoria.includes(currentCategory);
                 }
             }
-            if (currentFamilia && familiaDe(item) !== currentFamilia) return false;
+            if (currentFamilias.length && currentFamilias.indexOf(familiaDe(item)) === -1) return false;
             return matchBuscador && matchCategoria;
         });
         renderTable(filteredData);
