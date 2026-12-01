@@ -155,6 +155,10 @@
         .scroll-down { pointer-events: auto; transform: translateY(-100%); width: 46px; height: 46px; border-radius: 50%; border: none; background: #8b7355; color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,0.35); animation: rebote 1.6s ease-in-out infinite; }
         @keyframes rebote { 0%, 100% { margin-top: 0; } 50% { margin-top: -6px; } }
         .btn-minorista { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; text-align: center; text-decoration: none; margin: 10px auto 0; padding: 10px 14px; border-radius: 6px; background: #8b7355; color: #fff; font-family: 'Montserrat', sans-serif; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .familia-container { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px auto 0; }
+        .familia-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #8b7355; }
+        .familia-select { -webkit-appearance: none; appearance: none; font-family: 'Montserrat', sans-serif; font-size: 16px; color: #3b3126; background: #fff; border: 1.5px solid #8b7355; border-radius: 20px; padding: 8px 34px 8px 14px; max-width: 100%; box-sizing: border-box; background-image: linear-gradient(45deg, transparent 50%, #8b7355 50%), linear-gradient(135deg, #8b7355 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 12px) 55%; background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; }
+        .familia-tag { display: block; margin-top: 2px; font-size: 0.7rem; font-style: italic; color: #6b6b6b; }
     </style>
 </head>
 <body>
@@ -188,6 +192,19 @@
         <button class="filter-btn" onclick="setCategory('Unisex', this)">Unisex</button>
         <button class="filter-btn" onclick="setCategory('Árabe', this)">Árabes</button>
         <button class="filter-btn" onclick="setCategory('Novedades', this)">Nuevos / Fusiones</button>
+    </div>
+
+    <div class="familia-container">
+        <label for="familiaSelect" class="familia-label">Familia olfativa</label>
+        <select id="familiaSelect" class="familia-select" onchange="setFamilia(this.value)">
+            <option value="">Todas las familias</option>
+            <option value="Cítrica / Fresca">🍋 Cítrica / Fresca</option>
+            <option value="Floral">🌸 Floral</option>
+            <option value="Frutal">🍓 Frutal</option>
+            <option value="Dulce">🍰 Dulce</option>
+            <option value="Oriental / Especiada">🔥 Oriental / Especiada</option>
+            <option value="Amaderada">🌳 Amaderada</option>
+        </select>
     </div>
 
     <div class="search-container">
@@ -961,6 +978,25 @@
 
     const tableBody = document.getElementById('tableBody');
     let currentCategory = 'Todas';
+    let currentFamilia = '';
+
+    // Familia olfativa (clasificación orientativa por nombre de fragancia)
+    const FAMILIA_NOMBRES = { C: 'Cítrica / Fresca', F: 'Floral', FR: 'Frutal', D: 'Dulce', O: 'Oriental / Especiada', A: 'Amaderada' };
+    const FAMILIA_REGLAS = [["invictus (victory|intense)|invictus onix", "O"], ["invictus legend", "A"], ["invictus", "C"], ["sauvage elixir", "O"], ["eau sauvage|sauvage", "C"], ["one million|million gold", "O"], ["phantom", "C"], ["pure xs|xs ", "O"], ["xs$|^paco rabanne xs", "O"], ["fame", "D"], ["good girl dazzling|bad boy dazzling", "F"], ["bad boy cobalt", "C"], ["bad boy", "A"], ["good girl", "D"], ["212 vip black|212 vip wild|212 vip wins", "O"], ["212 vip rosé|212 vip$|212 sexy|212 glam|212 new york|212 héroes", "F"], ["la vida es bella|oui la vie|black opium|yara|khamrah|candy|marshmellow|yum|sweet like|cloud|bianco latte|pistachio|vanille 44|bonbon|bubble gum|very sexy|meow|lolita|angel$|angel |ange ou|fantasy|moi$|tous$", "D"], ["scandal", "D"], ["le male$|le male |fleur du male", "O"], ["ultra male|le beau", "D"], ["olympéa|olympea", "D"], ["cherry|mango|boise fruite|eden|omnia coral|nina|ricci ricci|amor amor|be delicious|summer daze|shakira|love love|mon paris|radiance|qaed|ralph wild|^ralph lauren ralph$|toy 2", "FR"], ["stronger with you", "D"], ["armani code|wanted|most wanted|spicebomb|opium|tobacco|baccarat|black orchid|alien|poison|xeryus|boss bottled|bottled|incense|club de nuit untold|odyssey|tag|man extreme|joop|fakhar|asad|khamrah|oud|amber|royal oud", "O"], ["acqua di|aqva|light blue|cool water|blue seduction|calvin klein|ck |eternity|defy|dylan blue|blue jean|dreamer|l.eau d.issey|l.eau bleue|l.eau par kenzo|kenzo d.ete|pure turquoise|ralph lauren blue|polo blue|polo ultra|polo sport|polo$|bleu|luna rossa|lacoste|mandarino|neroli|dark blue|just different|insense|attitude|hawas|club de nuit|mandarine sky|blue saphire|aqua|pour homme|eros flame|eros energy|ice|silver scent|fahrenheit 32|dior homme sport|bvlgari man in black|ultramarine", "C"], ["eros", "FR", "femen"], ["eros", "C"], ["kouros|santal 33|patchouli|aventus|terre hermes|ombre|leather|gentleman|gaiac|wood|sandal|dune|emporio|^carolina herrera|212|legend|polo|fierce|hugo boss|azzaro|armaf|tom ford|louis vuitton|boos|giesso|ferrari|montblanc|mont blanc|prada|tommy|impact", "A"]].map(function (r) { return { rx: new RegExp(r[0]), fam: r[1], cat: r[2] || '' }; });
+    function familiaDe(item) {
+        const cat = String(item.categoria || '').toLowerCase();
+        if (cat.indexOf('autor') !== -1) return '';
+        const k = (item.marca + ' ' + item.perfume).toLowerCase();
+        for (let i = 0; i < FAMILIA_REGLAS.length; i++) {
+            const r = FAMILIA_REGLAS[i];
+            if (r.cat && cat.indexOf(r.cat) === -1) continue;
+            if (r.rx.test(k)) return FAMILIA_NOMBRES[r.fam];
+        }
+        if (/[aá]rabe/.test(cat)) return cat.indexOf('femen') !== -1 ? FAMILIA_NOMBRES.D : FAMILIA_NOMBRES.O;
+        if (cat.indexOf('femen') !== -1) return FAMILIA_NOMBRES.F;
+        return (cat.indexOf('unisex') !== -1 || cat.indexOf('mascul') !== -1) ? FAMILIA_NOMBRES.A : FAMILIA_NOMBRES.F;
+    }
+    function setFamilia(v) { currentFamilia = v; filterTable(); }
     let cart = []; 
     let finalTotalToPay = 0;
     
@@ -990,6 +1026,7 @@
                 <td><span class="marca-text">${esc(item.marca)}</span></td>
                 <td>
                     <span class="perfume-text">${esc(item.perfume)}</span>
+                    ${familiaDe(item) ? '<span class="familia-tag">' + esc(familiaDe(item)) + '</span>' : ''}
                     <span class="category-badge cat-mobile">${esc(item.categoria)}</span>
                     <a class="foto-link" href="${urlFoto}" data-foto="${encodeURIComponent(item.foto || '')}" data-titulo="${encodeURIComponent(item.marca + ' - ' + item.perfume)}" onclick="return verFoto(this)">📷 Ver foto</a>
                 </td>
@@ -1367,6 +1404,7 @@
                     matchCategoria = item.categoria.includes(currentCategory);
                 }
             }
+            if (currentFamilia && familiaDe(item) !== currentFamilia) return false;
             return matchBuscador && matchCategoria;
         });
         renderTable(filteredData);
